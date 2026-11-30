@@ -1,8 +1,9 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { clearAdminSessionCookie, isAdminAuthenticated } from "@/lib/session";
 import TombolLogout from "./TombolLogout";
 
-export default async function Navbar() {
+async function MenuAuthAdmin() {
   const isAdmin = await isAdminAuthenticated();
 
   async function handleLogout() {
@@ -10,6 +11,31 @@ export default async function Navbar() {
     await clearAdminSessionCookie();
   }
 
+  if (isAdmin) {
+    return (
+      <>
+        <Link
+          href="/admin"
+          className="rounded-lg border border-red-300/60 bg-red-800/70 px-3 py-1.5 font-medium text-white transition hover:bg-red-800"
+        >
+          Panel Admin
+        </Link>
+        <TombolLogout onLogout={handleLogout} />
+      </>
+    );
+  }
+
+  return (
+    <Link
+      href="/login"
+      className="rounded-lg border border-red-300/60 px-3 py-1.5 font-medium text-red-50 transition hover:bg-red-800 hover:text-white"
+    >
+      Login Admin
+    </Link>
+  );
+}
+
+export default function Navbar() {
   return (
     <header className="sticky top-0 z-30 border-b border-red-200 bg-red-700 text-white shadow-sm">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
@@ -55,24 +81,15 @@ export default async function Navbar() {
         </div>
 
         <div className="flex items-center gap-2 text-sm">
-          {isAdmin ? (
-            <>
-              <Link
-                href="/admin"
-                className="rounded-lg border border-red-300/60 bg-red-800/70 px-3 py-1.5 font-medium text-white transition hover:bg-red-800"
-              >
-                Panel Admin
-              </Link>
-              <TombolLogout onLogout={handleLogout} />
-            </>
-          ) : (
-            <Link
-              href="/login"
-              className="rounded-lg border border-red-300/60 px-3 py-1.5 font-medium text-red-50 transition hover:bg-red-800 hover:text-white"
-            >
-              Login Admin
-            </Link>
-          )}
+          <Suspense
+            fallback={
+              <span className="rounded-lg border border-red-300/40 px-3 py-1.5 text-red-100">
+                Memuat...
+              </span>
+            }
+          >
+            <MenuAuthAdmin />
+          </Suspense>
         </div>
       </div>
     </header>
