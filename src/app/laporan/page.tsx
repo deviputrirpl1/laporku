@@ -113,7 +113,7 @@ export default function DaftarLaporanPage() {
     <Suspense
       fallback={
         <div className="mx-auto max-w-6xl px-4 py-8 text-sm text-neutral-500">
-          Memuat daftar laporan...
+           Memuat daftar laporan...
         </div>
       }
     >
