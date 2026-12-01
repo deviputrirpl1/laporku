@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type MouseEvent } from "react";
 import Link from "next/link";
 import { createClient } from "@supabase/supabase-js";
 
@@ -15,6 +15,8 @@ interface LaporanItem {
   lokasi: string;
   status: StatusLaporan;
   dukungan: number;
+  pelapor?: string;
+  tanggal?: string;
 }
 
 const INITIAL_LAPORAN: LaporanItem[] = [
@@ -23,110 +25,130 @@ const INITIAL_LAPORAN: LaporanItem[] = [
     kode: "LP-010",
     judul: "Saluran air toilet siswa tersumbat",
     deskripsi:
-      "Genangan air muncul di lantai dekat bilik kedua toilet siswa karena saluran pembuangan tersumbat.",
+      "Genangan air muncul di lantai dekat bilik kedua toilet siswa karena saluran pembuangan tersumbat sisa kotoran dan kertas. Kondisi lantai menjadi licin sehingga perlu segera dibersihkan dan diperbaiki.",
     kategori: "Air & Sanitasi",
     lokasi: "Toilet Siswa Lantai 1",
     status: "Selesai",
     dukungan: 7,
+    pelapor: "Budi Santoso - XI RPL",
+    tanggal: "28 Nov 2026",
   },
   {
     id: "2",
     kode: "LP-009",
     judul: "Proyektor lab komputer buram",
     deskripsi:
-      "Gambar dari proyektor utama di lab komputer terlihat buram dan warna memudar saat digunakan.",
+      "Gambar dari proyektor utama di lab komputer terlihat buram dan warna memudar saat digunakan untuk presentasi serta praktik mata pelajaran produktif.",
     kategori: "Proyektor & Audio",
     lokasi: "Lab Komputer 1",
     status: "Baru",
     dukungan: 5,
+    pelapor: "Siti Aminah - XII TKJ",
+    tanggal: "29 Nov 2026",
   },
   {
     id: "3",
     kode: "LP-008",
     judul: "Stop kontak dinding kelas 8B longgar",
     deskripsi:
-      "Stop kontak di dekat papan tulis kelas 8B longgar sehingga steker charger mudah terlepas.",
+      "Stop kontak di dekat papan tulis kelas 8B longgar sehingga steker charger laptop atau proyektor mudah terlepas dan menimbulkan percikan kecil.",
     kategori: "Pencahayaan & Listrik",
     lokasi: "Ruang Kelas 8B",
     status: "Selesai",
     dukungan: 4,
+    pelapor: "Rizky Pratama - XI RPL",
+    tanggal: "26 Nov 2026",
   },
   {
     id: "4",
     kode: "LP-007",
     judul: "AC ruang aula bunyi berisik",
     deskripsi:
-      "Kompresor AC di sudut belakang ruang aula mengeluarkan suara bergetar cukup keras saat dinyalakan.",
+      "Kompresor AC di sudut belakang ruang aula mengeluarkan suara bergetar cukup keras saat dinyalakan sehingga mengganggu jalannya kegiatan.",
     kategori: "AC & Pendingin",
     lokasi: "Ruang Aula",
     status: "Selesai",
     dukungan: 2,
+    pelapor: "Dian Kusuma - XII MM",
+    tanggal: "25 Nov 2026",
   },
   {
     id: "5",
     kode: "LP-006",
     judul: "Kursi lipat ruang guru goyang",
     deskripsi:
-      "Salah satu kursi lipat di barisan tengah ruang guru bautnya kelihatan longgar dan tidak stabil.",
+      "Salah satu kursi lipat di barisan tengah ruang guru bautnya kelihatan longgar dan tidak stabil ketika diduduki.",
     kategori: "Meja & Kursi",
     lokasi: "Ruang Guru",
     status: "Baru",
     dukungan: 1,
+    pelapor: "Pak Hendro - Staf TU",
+    tanggal: "30 Nov 2026",
   },
   {
     id: "6",
     kode: "LP-005",
     judul: "AC ruang kelas 7A tidak dingin",
     deskripsi:
-      "Unit AC dinding di sisi depan ruang 7A menyala tetapi udara yang keluar tidak dingin sejak pagi.",
+      "Unit AC dinding di sisi depan ruang 7A menyala tetapi udara yang keluar tidak dingin sejak pagi, membuat ruangan terasa panas saat siang hari.",
     kategori: "AC & Pendingin",
     lokasi: "Ruang Kelas 7A",
     status: "Baru",
     dukungan: 3,
+    pelapor: "Nadia Putri - X RPL",
+    tanggal: "30 Nov 2026",
   },
   {
     id: "7",
     kode: "LP-004",
     judul: "Keran wastafel kantin menetes terus",
     deskripsi:
-      "Keran air nomor dua di area wastafel kantin tidak bisa tertutup rapat sehingga air terbuang.",
+      "Keran air nomor dua di area wastafel kantin tidak bisa tertutup rapat sehingga air menetes terus-menerus dan menggenang di bawah bak cuci.",
     kategori: "Air & Sanitasi",
     lokasi: "Kantin Utara",
     status: "Sedang Diproses",
     dukungan: 4,
+    pelapor: "Fajar Nugroho - XI TKJ",
+    tanggal: "27 Nov 2026",
   },
   {
     id: "8",
     kode: "LP-003",
     judul: "Meja baca perpustakaan tergores dalam",
     deskripsi:
-      "Permukaan meja baca kayu di sudut perpustakaan tergores cukup dalam dan perlu perapian.",
+      "Permukaan meja baca kayu di sudut perpustakaan tergores cukup dalam dan permukaannya kasar sehingga perlu diamplas dan dirapikan.",
     kategori: "Meja & Kursi",
     lokasi: "Perpustakaan",
     status: "Sedang Diproses",
     dukungan: 0,
+    pelapor: "Ayu Lestari - XII RPL",
+    tanggal: "24 Nov 2026",
   },
   {
     id: "9",
     kode: "LP-002",
     judul: "Speaker ruang rapat tidak ada suara",
     deskripsi:
-      "Speaker aktif yang terhubung ke meja presenter di ruang rapat tidak mengeluarkan suara.",
+      "Speaker aktif yang terhubung ke meja presenter di ruang rapat tidak mengeluarkan suara meskipun indikator daya menyala.",
     kategori: "Proyektor & Audio",
     lokasi: "Ruang Rapat",
     status: "Baru",
     dukungan: 2,
+    pelapor: "Bagas Saputra - XI MM",
+    tanggal: "01 Des 2026",
   },
   {
     id: "10",
     kode: "LP-001",
     judul: "Lampu lorong lantai 2 mati dua titik",
     deskripsi:
-      "Dua lampu TL di koridor menuju ruang perpustakaan lantai 2 padam sehingga lorong redup.",
+      "Dua lampu TL di koridor menuju ruang perpustakaan lantai 2 padam sehingga lorong redup saat cuaca mendung atau sore hari.",
     kategori: "Pencahayaan & Listrik",
     lokasi: "Koridor Lantai 2",
     status: "Sedang Diproses",
     dukungan: 6,
+    pelapor: "Wahyu Hidayat - XII TKJ",
+    tanggal: "23 Nov 2026",
   },
 ];
 
@@ -172,6 +194,14 @@ export default function DaftarLaporanPage() {
   const [selectedStatus, setSelectedStatus] = useState("Semua Status");
   const [urutkanDukungan, setUrutkanDukungan] = useState(false);
   const [didukungIds, setDidukungIds] = useState<Record<string, boolean>>({});
+  const [selectedLaporanId, setSelectedLaporanId] = useState<string | null>(
+    null
+  );
+
+  const selectedLaporan = useMemo(
+    () => laporanList.find((item) => item.id === selectedLaporanId) ?? null,
+    [laporanList, selectedLaporanId]
+  );
 
   useEffect(() => {
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -202,6 +232,18 @@ export default function DaftarLaporanPage() {
         lokasi: String(row.lokasi ?? row.location ?? "Area Sekolah"),
         status: normalizeStatus(row.status),
         dukungan: Number(row.dukungan ?? row.votes ?? row.likes ?? 0),
+        pelapor: row.pelapor
+          ? String(row.pelapor)
+          : row.reporter
+            ? String(row.reporter)
+            : undefined,
+        tanggal: row.created_at
+          ? new Date(String(row.created_at)).toLocaleDateString("id-ID", {
+              day: "2-digit",
+              month: "short",
+              year: "numeric",
+            })
+          : undefined,
       }));
 
       setLaporanList(mapped);
@@ -262,7 +304,11 @@ export default function DaftarLaporanPage() {
     urutkanDukungan,
   ]);
 
-  function handleToggleDukungan(id: string) {
+  function handleToggleDukungan(
+    id: string,
+    event?: MouseEvent<HTMLButtonElement>
+  ) {
+    event?.stopPropagation();
     const sudahDidukung = Boolean(didukungIds[id]);
     setDidukungIds((prev) => ({ ...prev, [id]: !sudahDidukung }));
     setLaporanList((prev) =>
@@ -299,94 +345,7 @@ export default function DaftarLaporanPage() {
           </div>
         </div>
 
-        {/* 2. Tiga Kartu Statistik di Tengah */}
-        <div className="flex w-full justify-center">
-          <div className="grid w-full max-w-4xl grid-cols-1 gap-4 sm:grid-cols-3 lg:gap-6">
-            <div className="flex items-center justify-center gap-4 rounded-2xl border border-neutral-200/85 bg-white px-6 py-4.5 shadow-2xs">
-              <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-6 w-6"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  aria-hidden="true"
-                >
-                  <path
-                    d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </div>
-              <div className="text-left">
-                <p className="text-2xl font-extrabold leading-tight text-neutral-900 sm:text-[26px]">
-                  {stats.total}
-                </p>
-                <p className="text-xs font-semibold text-neutral-500 sm:text-sm">
-                  Total Laporan
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-center gap-4 rounded-2xl border border-neutral-200/85 bg-white px-6 py-4.5 shadow-2xs">
-              <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-6 w-6"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="9" />
-                  <path
-                    d="M12 7v5l3 2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </div>
-              <div className="text-left">
-                <p className="text-2xl font-extrabold leading-tight text-neutral-900 sm:text-[26px]">
-                  {stats.baru}
-                </p>
-                <p className="text-xs font-semibold text-neutral-500 sm:text-sm">
-                  Laporan Baru
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-center gap-4 rounded-2xl border border-neutral-200/85 bg-white px-6 py-4.5 shadow-2xs">
-              <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                <svg
-                  viewBox="0 0 24 24"
-                  className="h-6 w-6"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  aria-hidden="true"
-                >
-                  <circle cx="12" cy="12" r="9" />
-                  <path
-                    d="m8.5 12.5 2.5 2.5 4.5-5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              </div>
-              <div className="text-left">
-                <p className="text-2xl font-extrabold leading-tight text-neutral-900 sm:text-[26px]">
-                  {stats.selesai}
-                </p>
-                <p className="text-xs font-semibold text-neutral-500 sm:text-sm">
-                  Laporan Selesai
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* 3. Search, Filter Kategori, Filter Status & Tombol Filter di Bawah 3 Kartu */}
+        {/* 2. Search, Filter Kategori, Filter Status & Tombol Filter */}
         <div className="w-full rounded-2xl border border-neutral-200/85 bg-white p-4 shadow-2xs sm:p-5">
           <div className="grid w-full grid-cols-1 gap-3.5 md:grid-cols-12 md:items-center lg:gap-4">
             <div className="relative md:col-span-6">
@@ -474,7 +433,108 @@ export default function DaftarLaporanPage() {
           </div>
         </div>
 
-        {/* Grid Kartu Laporan Penuh Kanan-Kiri */}
+        {/* 3. Tiga Kartu Statistik Rata Kanan-Kiri */}
+        <section
+          aria-label="Ringkasan Statistik Laporan"
+          className="grid w-full max-w-none grid-cols-1 gap-4 sm:grid-cols-3 lg:gap-6"
+        >
+          <div className="flex items-center gap-4 rounded-2xl border border-neutral-200/85 bg-white px-6 py-5 shadow-2xs">
+            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-rose-50 text-rose-700">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-6 w-6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                aria-hidden="true"
+              >
+                <path
+                  d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+            <div className="text-left">
+              <p className="text-2xl font-extrabold leading-tight text-neutral-900 sm:text-[28px]">
+                {stats.total}
+              </p>
+              <p className="text-xs font-semibold text-neutral-500 sm:text-sm">
+                Total Laporan
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 rounded-2xl border border-neutral-200/85 bg-white px-6 py-5 shadow-2xs">
+            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-6 w-6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path
+                  d="M12 7v5l3 2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+            <div className="text-left">
+              <p className="text-2xl font-extrabold leading-tight text-neutral-900 sm:text-[28px]">
+                {stats.baru}
+              </p>
+              <p className="text-xs font-semibold text-neutral-500 sm:text-sm">
+                Laporan Baru
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4 rounded-2xl border border-neutral-200/85 bg-white px-6 py-5 shadow-2xs">
+            <div className="flex h-13 w-13 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <svg
+                viewBox="0 0 24 24"
+                className="h-6 w-6"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.2"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="9" />
+                <path
+                  d="m8.5 12.5 2.5 2.5 4.5-5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </div>
+            <div className="text-left">
+              <p className="text-2xl font-extrabold leading-tight text-neutral-900 sm:text-[28px]">
+                {stats.selesai}
+              </p>
+              <p className="text-xs font-semibold text-neutral-500 sm:text-sm">
+                Laporan Selesai
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Pemisah Jelas Antara Statistik & Daftar Card Laporan */}
+        <div className="flex w-full items-center justify-between gap-4 border-t border-neutral-200/90 pt-5">
+          <div className="flex items-center gap-2.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#9e1b24]" />
+            <h2 className="text-base font-bold text-neutral-800 sm:text-lg">
+              Daftar Laporan Masuk
+            </h2>
+          </div>
+          <span className="text-xs font-semibold text-neutral-500 sm:text-sm">
+            Menampilkan {filteredLaporan.length} dari {laporanList.length} laporan
+          </span>
+        </div>
+
+        {/* 4. Grid Kartu Laporan (Klik Card Membuka Pop-up Detail) */}
         {filteredLaporan.length === 0 ? (
           <div className="w-full rounded-2xl border border-neutral-200 bg-white px-6 py-16 text-center">
             <p className="text-lg font-bold text-neutral-800">
@@ -511,7 +571,8 @@ export default function DaftarLaporanPage() {
               return (
                 <article
                   key={item.id}
-                  className="flex min-h-[215px] flex-col justify-between rounded-2xl border border-neutral-200/85 bg-white p-6 shadow-2xs transition hover:border-rose-200 hover:shadow-sm"
+                  onClick={() => setSelectedLaporanId(item.id)}
+                  className="flex min-h-[215px] cursor-pointer flex-col justify-between rounded-2xl border border-neutral-200/85 bg-white p-6 shadow-2xs transition hover:-translate-y-0.5 hover:border-rose-300 hover:shadow-md"
                 >
                   <div>
                     <div className="flex items-center justify-between gap-3">
@@ -521,9 +582,9 @@ export default function DaftarLaporanPage() {
                       <StatusBadge status={item.status} />
                     </div>
 
-                    <h2 className="mt-3 text-lg font-bold leading-snug text-neutral-900 sm:text-xl">
+                    <h3 className="mt-3 text-lg font-bold leading-snug text-neutral-900 sm:text-xl">
                       {item.judul}
-                    </h2>
+                    </h3>
                     <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-neutral-600 sm:text-[15px]">
                       {item.deskripsi}
                     </p>
@@ -541,7 +602,7 @@ export default function DaftarLaporanPage() {
 
                     <button
                       type="button"
-                      onClick={() => handleToggleDukungan(item.id)}
+                      onClick={(e) => handleToggleDukungan(item.id, e)}
                       aria-label={`Dukung laporan ${item.judul}`}
                       className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-bold transition sm:text-sm ${
                         aktifDukungan
@@ -556,6 +617,122 @@ export default function DaftarLaporanPage() {
                 </article>
               );
             })}
+          </div>
+        )}
+
+        {/* Pop-up Detail Laporan */}
+        {selectedLaporan && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="detail-laporan-judul"
+            tabIndex={-1}
+            onKeyDown={(e) => {
+              const key = Reflect.get(e, "key");
+              if (key === "Escape") {
+                setSelectedLaporanId(null);
+              }
+            }}
+            onClick={() => setSelectedLaporanId(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-[2px]"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-2xl rounded-3xl border border-neutral-200 bg-white p-6 shadow-xl sm:p-8"
+            >
+              <div className="flex items-start justify-between gap-4 border-b border-neutral-100 pb-4">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="rounded-lg bg-neutral-100 px-3 py-1 text-xs font-bold text-neutral-700 sm:text-sm">
+                    {selectedLaporan.kode}
+                  </span>
+                  <StatusBadge status={selectedLaporan.status} />
+                  {selectedLaporan.tanggal && (
+                    <span className="text-xs font-medium text-neutral-400 sm:text-sm">
+                      {selectedLaporan.tanggal}
+                    </span>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedLaporanId(null)}
+                  aria-label="Tutup pop-up detail"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-neutral-200 text-neutral-500 transition hover:bg-neutral-100 hover:text-neutral-800"
+                >
+                  &#10005;
+                </button>
+              </div>
+
+              <div className="mt-5 space-y-4">
+                <h3
+                  id="detail-laporan-judul"
+                  className="text-xl font-extrabold leading-snug text-neutral-900 sm:text-2xl"
+                >
+                  {selectedLaporan.judul}
+                </h3>
+
+                <p className="text-sm leading-relaxed text-neutral-600 sm:text-base">
+                  {selectedLaporan.deskripsi}
+                </p>
+
+                <div className="grid grid-cols-1 gap-3 rounded-2xl bg-[#f8f9fb] p-4 sm:grid-cols-2">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                      Kategori
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-neutral-800 sm:text-base">
+                      {selectedLaporan.kategori}
+                    </p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                      Lokasi Fasilitas
+                    </p>
+                    <p className="mt-1 text-sm font-bold text-neutral-800 sm:text-base">
+                      {selectedLaporan.lokasi}
+                    </p>
+                  </div>
+
+                  {selectedLaporan.pelapor && (
+                    <div className="sm:col-span-2">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
+                        Dilaporkan Oleh
+                      </p>
+                      <p className="mt-1 text-sm font-semibold text-neutral-700 sm:text-base">
+                        {selectedLaporan.pelapor}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-5">
+                <button
+                  type="button"
+                  onClick={() => handleToggleDukungan(selectedLaporan.id)}
+                  className={`inline-flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${
+                    didukungIds[selectedLaporan.id]
+                      ? "bg-amber-100 text-amber-800"
+                      : "bg-amber-50 text-amber-700 hover:bg-amber-100"
+                  }`}
+                >
+                  <span aria-hidden="true">&#128077;</span>
+                  <span>
+                    {didukungIds[selectedLaporan.id] ? "Didukung" : "Dukung"} (
+                    {selectedLaporan.dukungan})
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setSelectedLaporanId(null)}
+                  className="rounded-xl bg-[#9e1b24] px-5 py-2.5 text-sm font-bold text-white transition hover:bg-[#82151d]"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
           </div>
         )}
 
