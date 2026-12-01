@@ -16,6 +16,8 @@ interface DataLacak {
   catatan: string;
 }
 
+const STORAGE_KEY = "laporku_custom_laporan_v1";
+
 const DATA_LACAK: DataLacak[] = [
   {
     kode: "LP-010",
@@ -144,6 +146,32 @@ function defaultCatatanByStatus(status: StatusLaporan): string {
   return "Laporan telah diterima dan menunggu tindak lanjut.";
 }
 
+function readLocalLacak(): DataLacak[] {
+  try {
+    const raw = Reflect.get(globalThis, "localStorage");
+    if (!raw || typeof raw !== "object") return [];
+    const getItem = Reflect.get(raw, "getItem");
+    if (typeof getItem !== "function") return [];
+    const str = String(getItem.call(raw, STORAGE_KEY) ?? "[]");
+    const parsed = JSON.parse(str);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((row, index) => {
+      const status = normalizeStatus(row?.status);
+      return {
+        kode: String(row?.kode ?? `LP-NEW-${index + 1}`).toUpperCase(),
+        judul: String(row?.judul ?? "Laporan Fasilitas"),
+        deskripsi: String(row?.deskripsi ?? ""),
+        kategori: String(row?.kategori ?? "Umum"),
+        lokasi: String(row?.lokasi ?? "Area Sekolah"),
+        status,
+        catatan: String(row?.catatan ?? defaultCatatanByStatus(status)),
+      };
+    });
+  } catch {
+    return [];
+  }
+}
+
 function StatusBadge({ status }: { status: StatusLaporan }) {
   if (status === "Selesai") {
     return (
@@ -172,6 +200,17 @@ export default function LacakKodePage() {
   const [kodeCari, setKodeCari] = useState("");
 
   useEffect(() => {
+    const localItems = readLocalLacak();
+    if (localItems.length > 0) {
+      setDaftarLacak((prev) => {
+        const existing = new Set(prev.map((x) => x.kode.toUpperCase()));
+        const fresh = localItems.filter(
+          (x) => !existing.has(x.kode.toUpperCase())
+        );
+        return [...fresh, ...prev];
+      });
+    }
+
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (!url || !key) return;
@@ -206,7 +245,12 @@ export default function LacakKodePage() {
         };
       });
 
-      setDaftarLacak(mapped);
+      const currentLocal = readLocalLacak();
+      const localKodes = new Set(currentLocal.map((x) => x.kode.toUpperCase()));
+      const nonDuplicateSupa = mapped.filter(
+        (x) => !localKodes.has(x.kode.toUpperCase())
+      );
+      setDaftarLacak([...currentLocal, ...nonDuplicateSupa, ...DATA_LACAK]);
     }
 
     loadFromSupabase();
@@ -236,7 +280,6 @@ export default function LacakKodePage() {
   return (
     <div className="flex min-h-screen w-full max-w-none flex-col bg-[#f8f9fb] text-neutral-900">
       <div className="flex w-full max-w-none flex-1 flex-col space-y-7 px-4 py-7 sm:px-8 lg:px-12 lg:py-9">
-        {/* Header Judul Rata Kiri-Kanan */}
         <div className="w-full text-left">
           <div className="border-l-[5px] border-[#9e1b24] pl-5">
             <h1 className="text-3xl font-extrabold tracking-tight text-neutral-900 sm:text-4xl lg:text-[42px]">
@@ -249,7 +292,6 @@ export default function LacakKodePage() {
           </div>
         </div>
 
-        {/* Form Pencarian Kode Penuh Kanan-Kiri */}
         <form
           onSubmit={handleSubmit}
           className="w-full rounded-2xl border border-neutral-200/85 bg-white p-4 shadow-2xs sm:p-6"
@@ -289,7 +331,6 @@ export default function LacakKodePage() {
           </div>
         </form>
 
-        {/* Hasil Pelacakan Penuh Kanan-Kiri */}
         {kodeCari.trim() === "" ? (
           <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-3">
             <div className="rounded-2xl border border-neutral-200/85 bg-white p-6 shadow-2xs">
@@ -383,7 +424,6 @@ export default function LacakKodePage() {
           </div>
         )}
 
-        {/* Footer Menempel di Bawah */}
         <footer className="mt-auto w-full max-w-none border-t border-neutral-200 pt-7 pb-4 text-center">
           <div className="flex w-full flex-col items-center gap-2.5 text-sm">
             <nav className="flex flex-wrap items-center justify-center gap-5 font-medium text-red-700">
