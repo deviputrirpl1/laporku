@@ -2,7 +2,6 @@ import { createPublicSupabaseClient, createServerSupabaseClient } from "./supaba
 import type { Kategori, Laporan } from "./types";
 
 export async function getDaftarKategori(): Promise<Kategori[]> {
-  "use cache";
   const supabase = createPublicSupabaseClient();
   const { data, error } = await supabase
     .from("kategori")
