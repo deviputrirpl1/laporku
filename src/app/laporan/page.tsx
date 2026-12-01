@@ -19,6 +19,8 @@ interface LaporanItem {
   tanggal?: string;
 }
 
+const STORAGE_KEY = "laporku_custom_laporan_v1";
+
 const INITIAL_LAPORAN: LaporanItem[] = [
   {
     id: "1",
@@ -165,6 +167,50 @@ function normalizeStatus(raw: unknown): StatusLaporan {
   return "Baru";
 }
 
+function readLocalLaporan(): LaporanItem[] {
+  try {
+    const raw = Reflect.get(globalThis, "localStorage");
+    if (!raw || typeof raw !== "object") return [];
+    const getItem = Reflect.get(raw, "getItem");
+    if (typeof getItem !== "function") return [];
+    const str = String(getItem.call(raw, STORAGE_KEY) ?? "[]");
+    const parsed = JSON.parse(str);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.map((row, index) => ({
+      id: String(row?.id ?? `local-${index + 1}`),
+      kode: String(row?.kode ?? `LP-NEW-${index + 1}`).toUpperCase(),
+      judul: String(row?.judul ?? "Laporan Fasilitas"),
+      deskripsi: String(row?.deskripsi ?? ""),
+      kategori: String(row?.kategori ?? "Umum"),
+      lokasi: String(row?.lokasi ?? "Area Sekolah"),
+      status: normalizeStatus(row?.status),
+      dukungan: Number(row?.dukungan ?? row?.votes ?? row?.likes ?? 0),
+      pelapor: row?.pelapor ? String(row.pelapor) : undefined,
+      tanggal: row?.tanggal ? String(row.tanggal) : "01 Des 2026",
+    }));
+  } catch {
+    return [];
+  }
+}
+
+function gabungkanLaporan(
+  localItems: LaporanItem[],
+  supaItems: LaporanItem[]
+): LaporanItem[] {
+  const localKodes = new Set(localItems.map((x) => x.kode.toUpperCase()));
+  const nonDuplicateSupa = supaItems.filter(
+    (x) => !localKodes.has(x.kode.toUpperCase())
+  );
+  const existingKodes = new Set([
+    ...localItems.map((x) => x.kode.toUpperCase()),
+    ...nonDuplicateSupa.map((x) => x.kode.toUpperCase()),
+  ]);
+  const baseFiltered = INITIAL_LAPORAN.filter(
+    (x) => !existingKodes.has(x.kode.toUpperCase())
+  );
+  return [...localItems, ...nonDuplicateSupa, ...baseFiltered];
+}
+
 function StatusBadge({ status }: { status: StatusLaporan }) {
   if (status === "Selesai") {
     return (
@@ -204,20 +250,33 @@ export default function DaftarLaporanPage() {
   );
 
   useEffect(() => {
+    let active = true;
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) return;
 
-    const supabase = createClient(url, key);
-    let active = true;
+    async function loadLaporan() {
+      const localItems = readLocalLaporan();
+      if (!url || !key) {
+        if (active && localItems.length > 0) {
+          setLaporanList(gabungkanLaporan(localItems, []));
+        }
+        return;
+      }
 
-    async function loadFromSupabase() {
+      const supabase = createClient(url, key);
       const { data, error } = await supabase
         .from("laporan")
         .select("*")
         .order("created_at", { ascending: false });
 
-      if (!active || error || !data || data.length === 0) return;
+      if (!active) return;
+
+      if (error || !data || data.length === 0) {
+        if (localItems.length > 0) {
+          setLaporanList(gabungkanLaporan(localItems, []));
+        }
+        return;
+      }
 
       const mapped: LaporanItem[] = data.map((row, index) => ({
         id: String(row.id ?? index + 1),
@@ -225,7 +284,7 @@ export default function DaftarLaporanPage() {
           row.kode ??
             row.code ??
             `LP-${String(data.length - index).padStart(3, "0")}`
-        ),
+        ).toUpperCase(),
         judul: String(row.judul ?? row.title ?? "Laporan Fasilitas"),
         deskripsi: String(row.deskripsi ?? row.description ?? ""),
         kategori: String(row.kategori ?? row.category ?? "Umum"),
@@ -246,10 +305,10 @@ export default function DaftarLaporanPage() {
           : undefined,
       }));
 
-      setLaporanList(mapped);
+      setLaporanList(gabungkanLaporan(readLocalLaporan(), mapped));
     }
 
-    loadFromSupabase();
+    void loadLaporan();
     return () => {
       active = false;
     };
@@ -287,7 +346,8 @@ export default function DaftarLaporanPage() {
         item.deskripsi.toLowerCase().includes(q) ||
         item.kode.toLowerCase().includes(q) ||
         item.lokasi.toLowerCase().includes(q) ||
-        item.kategori.toLowerCase().includes(q);
+        item.kategori.toLowerCase().includes(q) ||
+        (item.pelapor ? item.pelapor.toLowerCase().includes(q) : false);
 
       return matchKategori && matchStatus && matchSearch;
     });
@@ -323,11 +383,15 @@ export default function DaftarLaporanPage() {
     );
   }
 
-  function handleResetFilter() {
+  function handleTogglePopuler() {
+    setUrutkanDukungan((prev) => !prev);
+  }
+
+  function handleResetSemuaFilter() {
     setSearchQuery("");
     setSelectedKategori("Semua Kategori");
     setSelectedStatus("Semua Status");
-    setUrutkanDukungan((prev) => !prev);
+    setUrutkanDukungan(false);
   }
 
   return (
@@ -405,8 +469,8 @@ export default function DaftarLaporanPage() {
             <div className="flex items-center justify-end gap-2 md:col-span-2">
               <button
                 type="button"
-                onClick={handleResetFilter}
-                title="Urutkan berdasarkan dukungan / reset filter"
+                onClick={handleTogglePopuler}
+                title="Urutkan berdasarkan dukungan terbanyak"
                 className={`inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition sm:text-base ${
                   urutkanDukungan
                     ? "bg-[#9e1b24] text-white hover:bg-[#82151d]"
@@ -546,12 +610,7 @@ export default function DaftarLaporanPage() {
             <div className="mt-5 flex justify-center gap-3">
               <button
                 type="button"
-                onClick={() => {
-                  setSearchQuery("");
-                  setSelectedKategori("Semua Kategori");
-                  setSelectedStatus("Semua Status");
-                  setUrutkanDukungan(false);
-                }}
+                onClick={handleResetSemuaFilter}
                 className="rounded-xl border border-neutral-300 px-5 py-2.5 text-sm font-semibold text-neutral-700 hover:bg-neutral-50"
               >
                 Reset Filter

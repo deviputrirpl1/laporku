@@ -172,6 +172,24 @@ function readLocalLacak(): DataLacak[] {
   }
 }
 
+function gabungkanDataLacak(
+  localItems: DataLacak[],
+  supaItems: DataLacak[]
+): DataLacak[] {
+  const localKodes = new Set(localItems.map((x) => x.kode.toUpperCase()));
+  const nonDuplicateSupa = supaItems.filter(
+    (x) => !localKodes.has(x.kode.toUpperCase())
+  );
+  const existingKodes = new Set([
+    ...localItems.map((x) => x.kode.toUpperCase()),
+    ...nonDuplicateSupa.map((x) => x.kode.toUpperCase()),
+  ]);
+  const baseItems = DATA_LACAK.filter(
+    (x) => !existingKodes.has(x.kode.toUpperCase())
+  );
+  return [...localItems, ...nonDuplicateSupa, ...baseItems];
+}
+
 function StatusBadge({ status }: { status: StatusLaporan }) {
   if (status === "Selesai") {
     return (
@@ -200,31 +218,33 @@ export default function LacakKodePage() {
   const [kodeCari, setKodeCari] = useState("");
 
   useEffect(() => {
-    const localItems = readLocalLacak();
-    if (localItems.length > 0) {
-      setDaftarLacak((prev) => {
-        const existing = new Set(prev.map((x) => x.kode.toUpperCase()));
-        const fresh = localItems.filter(
-          (x) => !existing.has(x.kode.toUpperCase())
-        );
-        return [...fresh, ...prev];
-      });
-    }
-
+    let active = true;
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) return;
-
-    const supabase = createClient(url, key);
-    let active = true;
 
     async function loadFromSupabase() {
+      const localItems = readLocalLacak();
+      if (!url || !key) {
+        if (active && localItems.length > 0) {
+          setDaftarLacak(gabungkanDataLacak(localItems, []));
+        }
+        return;
+      }
+
+      const supabase = createClient(url, key);
       const { data, error } = await supabase
         .from("laporan")
         .select("*")
         .order("created_at", { ascending: false });
 
-      if (!active || error || !data || data.length === 0) return;
+      if (!active) return;
+
+      if (error || !data || data.length === 0) {
+        if (localItems.length > 0) {
+          setDaftarLacak(gabungkanDataLacak(localItems, []));
+        }
+        return;
+      }
 
       const mapped: DataLacak[] = data.map((row, index) => {
         const status = normalizeStatus(row.status);
@@ -245,15 +265,10 @@ export default function LacakKodePage() {
         };
       });
 
-      const currentLocal = readLocalLacak();
-      const localKodes = new Set(currentLocal.map((x) => x.kode.toUpperCase()));
-      const nonDuplicateSupa = mapped.filter(
-        (x) => !localKodes.has(x.kode.toUpperCase())
-      );
-      setDaftarLacak([...currentLocal, ...nonDuplicateSupa, ...DATA_LACAK]);
+      setDaftarLacak(gabungkanDataLacak(readLocalLacak(), mapped));
     }
 
-    loadFromSupabase();
+    void loadFromSupabase();
     return () => {
       active = false;
     };

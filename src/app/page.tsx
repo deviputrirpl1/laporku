@@ -441,6 +441,7 @@ export default function HomePage() {
             </div>
 
             <div className="relative flex items-center justify-center lg:col-span-6 lg:justify-end">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={HERO_IMAGE_SRC}
                 alt="Ilustrasi gedung sekolah isometrik SMK Brantas"
